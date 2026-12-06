@@ -17,7 +17,7 @@ class BootReceiver : BroadcastReceiver() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val now = System.currentTimeMillis()
-                ReminderRepository().pendingFromCache()
+                ReminderRepository().pending()
                     .filter { it.triggerAt > now }
                     .forEach { AlarmScheduler.schedule(app, it) }
             } catch (e: Exception) {
