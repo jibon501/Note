@@ -1,11 +1,16 @@
 package com.example.remindernotes.data
 
-/** Firestore document: users/{uid}/reminders/{id} */
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import java.util.UUID
+
+/** লোকাল টেবিল: reminders (UUID id, তাই পরে PC সিঙ্কে সহজে মেলানো যাবে) */
+@Entity(tableName = "reminders")
 data class Reminder(
-    val id: String = "",
+    @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val title: String = "",
     val description: String = "",
-    val triggerAt: Long = 0L,      // epoch millis (alarm time)
+    val triggerAt: Long = 0L,      // epoch millis (অ্যালার্মের সময়)
     val completed: Boolean = false,
     val createdAt: Long = 0L
 )
