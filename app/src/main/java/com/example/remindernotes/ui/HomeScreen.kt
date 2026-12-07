@@ -18,23 +18,17 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,21 +44,18 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Reminder?>(null) }
 
-    val tabs = listOf(R.string.tab_due, R.string.tab_upcoming, R.string.tab_completed)
-    val empties = listOf(R.string.empty_due, R.string.empty_upcoming, R.string.empty_completed)
-    val lists = listOf(state.due, state.upcoming, state.completed)
+    // একটাই তালিকা: সক্রিয় (সময় হয়েছে) → আসন্ন → সম্পন্ন
+    val all = state.due + state.upcoming + state.completed
+    val dueIds = state.due.map { it.id }.toSet()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
         floatingActionButton = {
             FloatingActionButton(onClick = { editing = null; showEditor = true }) {
                 Icon(Icons.Default.Add, stringResource(R.string.add_reminder))
@@ -80,30 +71,21 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
-            TabRow(selectedTabIndex = tab) {
-                tabs.forEachIndexed { i, res ->
-                    Tab(
-                        selected = tab == i,
-                        onClick = { tab = i },
-                        text = { Text("${stringResource(res)} (${lists[i].size})") }
-                    )
-                }
-            }
             when {
                 state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
-                lists[tab].isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(stringResource(empties[tab]), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.empty_all), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(lists[tab], key = { it.id }) { r ->
+                    items(all, key = { it.id }) { r ->
                         ReminderCard(
                             r = r,
-                            canSnooze = tab == 0,
+                            canSnooze = r.id in dueIds,
                             onToggle = { vm.toggle(r) },
                             onSnooze = { vm.snooze(r) },
                             onEdit = { editing = r; showEditor = true },
@@ -171,18 +153,4 @@ private fun ReminderCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (canSnooze) TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)) }
-                IconButton(onClick = onToggle) {
-                    Icon(
-                        Icons.Default.Check,
-                        stringResource(if (r.completed) R.string.mark_undone else R.string.complete),
-                        tint = if (r.completed) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, stringResource(R.string.edit)) }
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
-            }
-        }
-    }
-}
+                if (canSnooze) TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)
