@@ -1,6 +1,3 @@
-# রিমাইন্ডার ও নোটস (Reminders & Notes)
-
-Kotlin + Jetpack Compose + Material 3 + Room (লোকাল ডেটাবেস)। ঠিক সময়ে বাজে এমন অ্যালার্মসহ রিমাইন্ডার ও নোট অ্যাপ। শুধু মোবাইলের জন্য, ইন্টারনেট লাগে না। PC সিঙ্ক পরে যোগ হবে।
 
 ## শর্টকাট / নেভিগেশন গাইড
 | কী করবেন | কোথায় |
@@ -19,21 +16,3 @@ Kotlin + Jetpack Compose + Material 3 + Room (লোকাল ডেটাবে
 4. নির্ধারিত সময়ে ফোনে অ্যালার্ম বাজবে (লক স্ক্রিনেও)। **Snooze** বা **Dismiss** দিন।
 5. Dismiss করা আইটেম তালিকার ওপরে থাকে; কাজ শেষ হলে ✓ দিন।
 
-## Build
-- `main`-এ push করলে GitHub Actions নিজেই signed universal APK বানাবে। কোনো Secret লাগে না, keystore `app/release.jks` হিসেবে repo-তেই আছে।
-- APK পাবেন Actions → Artifacts এবং Releases-এ।
-- লোকাল টেস্ট: Android Studio-তে **Run ▶**।
-- সতর্কতা: keystore ও পাসওয়ার্ড পাবলিক, তাই এই অ্যাপ Play Store-এর জন্য নয়।
-
-## New Features / Changelog
-### v1.4
-- হেডার ও সক্রিয়/আসন্ন/সম্পন্ন ট্যাব বাদ, একটাই তালিকা (সক্রিয় → আসন্ন → সম্পন্ন)
-- Release-এ APK নাম: `RemindersNotes-1.<build number>.apk`
-### v1.3
-- Keystore repo-তে যুক্ত, GitHub Secrets ছাড়াই signed build
-### v1.2
-- Firebase সরিয়ে লোকাল Room ডেটাবেস (শুধু মোবাইল, অফলাইন)
-- ডেটা আইডি UUID, ভবিষ্যৎ PC সিঙ্কের জন্য প্রস্তুত
-- Build workflow-এ Secrets ও Keystore আগে যাচাই (ভুল হলে পরিষ্কার মেসেজ)
-### v1.1
-- প্রথম রিলিজ: নোট/রিমাইন্ডার, exact অ্যালার্ম, Snooze/Dismiss, বাংলা ও ইংরেজি UI
