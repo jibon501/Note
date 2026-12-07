@@ -1,20 +1,22 @@
 <resources>
     <string name="app_name">Reminders &amp; Notes</string>
-    <string name="empty_all">No reminders yet. Tap + to add one.</string>
-    <string name="add_reminder">New reminder</string>
-    <string name="edit_reminder">Edit reminder</string>
+    <string name="empty_all">No notes yet. Tap + to add one.</string>
+    <string name="empty_completed">Nothing completed yet</string>
+    <string name="completed_title">Completed</string>
+    <string name="alarm_switch">Alarm</string>
+    <string name="add_reminder">New note</string>
+    <string name="edit_reminder">Edit note</string>
     <string name="field_title">Title</string>
     <string name="field_desc">Description (optional)</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
-    <string name="edit">Edit</string>
     <string name="delete">Delete</string>
     <string name="complete">Mark as done</string>
     <string name="mark_undone">Mark as not done</string>
     <string name="snooze_btn">Snooze 10 min</string>
     <string name="dismiss">Dismiss</string>
-    <string name="delete_title">Delete reminder?</string>
+    <string name="delete_title">Delete note?</string>
     <string name="delete_msg">\"%1$s\" will be deleted permanently.</string>
     <string name="perm_title">Allow these for reliable alarms</string>
     <string name="perm_notifications">Notifications</string>
