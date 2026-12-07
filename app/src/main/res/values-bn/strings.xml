@@ -1,20 +1,22 @@
 <resources>
     <string name="app_name">রিমাইন্ডার ও নোটস</string>
-    <string name="empty_all">এখনো কোনো রিমাইন্ডার নেই। যোগ করতে + চাপুন।</string>
-    <string name="add_reminder">নতুন রিমাইন্ডার</string>
-    <string name="edit_reminder">রিমাইন্ডার সম্পাদনা</string>
+    <string name="empty_all">এখনো কোনো নোট নেই। যোগ করতে + চাপুন।</string>
+    <string name="empty_completed">এখনো কিছু সম্পন্ন হয়নি</string>
+    <string name="completed_title">সম্পন্ন</string>
+    <string name="alarm_switch">অ্যালার্ম</string>
+    <string name="add_reminder">নতুন নোট</string>
+    <string name="edit_reminder">নোট সম্পাদনা</string>
     <string name="field_title">শিরোনাম</string>
     <string name="field_desc">বিবরণ (ঐচ্ছিক)</string>
     <string name="save">সংরক্ষণ</string>
     <string name="cancel">বাতিল</string>
     <string name="ok">ঠিক আছে</string>
-    <string name="edit">সম্পাদনা</string>
     <string name="delete">মুছুন</string>
     <string name="complete">সম্পন্ন করুন</string>
     <string name="mark_undone">অসম্পন্ন করুন</string>
     <string name="snooze_btn">১০ মিনিট স্নুজ</string>
     <string name="dismiss">বন্ধ করুন</string>
-    <string name="delete_title">রিমাইন্ডার মুছবেন?</string>
+    <string name="delete_title">নোট মুছবেন?</string>
     <string name="delete_msg">\"%1$s\" চিরতরে মুছে যাবে।</string>
     <string name="perm_title">নির্ভরযোগ্য অ্যালার্মের জন্য এগুলোর অনুমতি দিন</string>
     <string name="perm_notifications">নোটিফিকেশন</string>
