@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -40,19 +42,23 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/** onSave-এর triggerAt = 0 মানে অ্যালার্ম বন্ধ (সাধারণ নোট) */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderEditorDialog(
     initial: Reminder?,
     onDismiss: () -> Unit,
-    onSave: (title: String, desc: String, triggerAt: Long) -> Unit
+    onSave: (title: String, desc: String, triggerAt: Long) -> Unit,
+    onDelete: (() -> Unit)? = null
 ) {
     val zone = ZoneId.systemDefault()
     val start = remember {
-        Instant.ofEpochMilli(initial?.triggerAt ?: (System.currentTimeMillis() + 3_600_000L)).atZone(zone)
+        val t = initial?.triggerAt?.takeIf { it > 0 } ?: (System.currentTimeMillis() + 3_600_000L)
+        Instant.ofEpochMilli(t).atZone(zone)
     }
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var desc by remember { mutableStateOf(initial?.description.orEmpty()) }
+    var alarmOn by remember { mutableStateOf((initial?.triggerAt ?: 0L) > 0L) }   // ডিফল্ট: বন্ধ
     var date by remember { mutableStateOf(start.toLocalDate()) }
     var time by remember { mutableStateOf(start.toLocalTime().withSecond(0).withNano(0)) }
     var pickDate by remember { mutableStateOf(false) }
@@ -75,12 +81,22 @@ fun ReminderEditorDialog(
                     label = { Text(stringResource(R.string.field_desc)) },
                     minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.weight(1f)) {
-                        Text(date.format(dateFmt))
-                    }
-                    OutlinedButton(onClick = { pickTime = true }, modifier = Modifier.weight(1f)) {
-                        Text(time.format(timeFmt))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(R.string.alarm_switch),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Switch(checked = alarmOn, onCheckedChange = { alarmOn = it })
+                }
+                if (alarmOn) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { pickDate = true }, modifier = Modifier.weight(1f)) {
+                            Text(date.format(dateFmt))
+                        }
+                        OutlinedButton(onClick = { pickTime = true }, modifier = Modifier.weight(1f)) {
+                            Text(time.format(timeFmt))
+                        }
                     }
                 }
             }
@@ -90,11 +106,21 @@ fun ReminderEditorDialog(
                 enabled = title.isNotBlank(),
                 onClick = {
                     val ms = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
-                    onSave(title.trim(), desc.trim(), ms)
+                    onSave(title.trim(), desc.trim(), if (alarmOn) ms else 0L)
                 }
             ) { Text(stringResource(R.string.save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    TextButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) { Text(stringResource(R.string.delete)) }
+                }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        }
     )
 
     if (pickDate) {
