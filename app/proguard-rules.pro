@@ -1,0 +1,2 @@
+-keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses
+-dontwarn kotlinx.coroutines.**
