@@ -1,11 +1,6 @@
 <resources>
     <string name="app_name">রিমাইন্ডার ও নোটস</string>
-    <string name="tab_due">সক্রিয়</string>
-    <string name="tab_upcoming">আসন্ন</string>
-    <string name="tab_completed">সম্পন্ন</string>
-    <string name="empty_due">কোনো সক্রিয় রিমাইন্ডার নেই</string>
-    <string name="empty_upcoming">কোনো আসন্ন রিমাইন্ডার নেই। যোগ করতে + চাপুন।</string>
-    <string name="empty_completed">এখনো কিছু সম্পন্ন হয়নি</string>
+    <string name="empty_all">এখনো কোনো রিমাইন্ডার নেই। যোগ করতে + চাপুন।</string>
     <string name="add_reminder">নতুন রিমাইন্ডার</string>
     <string name="edit_reminder">রিমাইন্ডার সম্পাদনা</string>
     <string name="field_title">শিরোনাম</string>

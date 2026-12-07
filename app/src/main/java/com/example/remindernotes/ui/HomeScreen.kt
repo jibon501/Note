@@ -153,4 +153,18 @@ private fun ReminderCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (canSnooze) TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)
+                if (canSnooze) TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)) }
+                IconButton(onClick = onToggle) {
+                    Icon(
+                        Icons.Default.Check,
+                        stringResource(if (r.completed) R.string.mark_undone else R.string.complete),
+                        tint = if (r.completed) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, stringResource(R.string.edit)) }
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
+            }
+        }
+    }
+}
