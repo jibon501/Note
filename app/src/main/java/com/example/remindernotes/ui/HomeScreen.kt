@@ -1,5 +1,6 @@
 package com.example.remindernotes.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +14,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.remindernotes.R
@@ -42,23 +45,38 @@ import com.example.remindernotes.data.Reminder
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import java.util.Locale
 
+private val stampFmt = DateTimeFormatter.ofPattern("dd-MM-yy hh:mm a", Locale.ENGLISH)
+
+private fun stamp(ms: Long): String =
+    stampFmt.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())).lowercase()
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Reminder?>(null) }
+    var showCompleted by remember { mutableStateOf(false) }
 
-    // একটাই তালিকা: সক্রিয় (সময় হয়েছে) → আসন্ন → সম্পন্ন
-    val all = state.due + state.upcoming + state.completed
+    // মূল তালিকা: সক্রিয় (অ্যালার্মের সময় হয়েছে) → আসন্ন → সাধারণ নোট
+    val all = state.due + state.upcoming + state.notes
     val dueIds = state.due.map { it.id }.toSet()
 
     Scaffold(
         floatingActionButton = {
-            FloatingActionButton(onClick = { editing = null; showEditor = true }) {
-                Icon(Icons.Default.Add, stringResource(R.string.add_reminder))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FloatingActionButton(onClick = { editing = null; showEditor = true }) {
+                    Icon(Icons.Default.Add, stringResource(R.string.add_reminder))
+                }
+                SmallFloatingActionButton(onClick = { showCompleted = true }) {
+                    Text("📮", fontSize = 20.sp)
+                }
             }
         }
     ) { pad ->
@@ -88,8 +106,40 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                             canSnooze = r.id in dueIds,
                             onToggle = { vm.toggle(r) },
                             onSnooze = { vm.snooze(r) },
-                            onEdit = { editing = r; showEditor = true },
-                            onDelete = { deleting = r }
+                            onEdit = { editing = r; showEditor = true }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCompleted) {
+        ModalBottomSheet(onDismissRequest = { showCompleted = false }) {
+            Text(
+                stringResource(R.string.completed_title),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            if (state.completed.isEmpty()) {
+                Text(
+                    stringResource(R.string.empty_completed),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(16.dp)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(state.completed, key = { it.id }) { r ->
+                        ReminderCard(
+                            r = r,
+                            canSnooze = false,
+                            onToggle = { vm.toggle(r) },
+                            onSnooze = {},
+                            onEdit = { editing = r; showEditor = true }
                         )
                     }
                 }
@@ -101,7 +151,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
         ReminderEditorDialog(
             initial = editing,
             onDismiss = { showEditor = false },
-            onSave = { t, d, ms -> vm.save(editing, t, d, ms); showEditor = false }
+            onSave = { t, d, ms -> vm.save(editing, t, d, ms); showEditor = false },
+            onDelete = editing?.let { r -> { showEditor = false; deleting = r } }
         )
     }
 
@@ -126,28 +177,37 @@ private fun ReminderCard(
     canSnooze: Boolean,
     onToggle: () -> Unit,
     onSnooze: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onEdit: () -> Unit
 ) {
-    val fmt = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT) }
-    val time = remember(r.triggerAt) { fmt.format(Instant.ofEpochMilli(r.triggerAt).atZone(ZoneId.systemDefault())) }
-
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
         Column(Modifier.padding(16.dp)) {
-            Text(
-                r.title,
-                style = MaterialTheme.typography.titleMedium,
-                textDecoration = if (r.completed) TextDecoration.LineThrough else null
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    r.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    textDecoration = if (r.completed) TextDecoration.LineThrough else null,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (r.createdAt > 0) {
+                    Text(
+                        stamp(r.createdAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
             if (r.description.isNotBlank()) {
                 Text(r.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             }
-            Text(
-                time,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            if (r.triggerAt > 0) {
+                Text(
+                    "⏰ " + stamp(r.triggerAt),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -162,8 +222,6 @@ private fun ReminderCard(
                         else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, stringResource(R.string.edit)) }
-                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, stringResource(R.string.delete)) }
             }
         }
     }
