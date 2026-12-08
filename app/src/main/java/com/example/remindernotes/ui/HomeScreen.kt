@@ -1,5 +1,6 @@
 package com.example.remindernotes.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,27 +14,31 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -171,6 +176,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
     }
 }
 
+/** ডানে স্লাইড = সম্পন্ন (সম্পন্ন তালিকায় হলে অসম্পন্ন), বামে স্লাইড = এডিট */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReminderCard(
     r: Reminder,
@@ -179,48 +186,80 @@ private fun ReminderCard(
     onSnooze: () -> Unit,
     onEdit: () -> Unit
 ) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    r.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    textDecoration = if (r.completed) TextDecoration.LineThrough else null,
-                    modifier = Modifier.weight(1f, fill = false)
+    val toggle by rememberUpdatedState(onToggle)
+    val edit by rememberUpdatedState(onEdit)
+    val swipe = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> { toggle(); true }
+                SwipeToDismissBoxValue.EndToStart -> { edit(); false }
+                else -> false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = swipe,
+        modifier = Modifier.fillMaxWidth(),
+        backgroundContent = {
+            val (color, label, align) = when (swipe.dismissDirection) {
+                SwipeToDismissBoxValue.StartToEnd -> Triple(
+                    MaterialTheme.colorScheme.primaryContainer,
+                    stringResource(if (r.completed) R.string.mark_undone else R.string.complete),
+                    Alignment.CenterStart
                 )
-                if (r.createdAt > 0) {
+                SwipeToDismissBoxValue.EndToStart -> Triple(
+                    MaterialTheme.colorScheme.tertiaryContainer,
+                    stringResource(R.string.edit_reminder),
+                    Alignment.CenterEnd
+                )
+                else -> Triple(Color.Transparent, "", Alignment.Center)
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(color)
+                    .padding(horizontal = 20.dp),
+                contentAlignment = align
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    ) {
+        Card(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
+            Column(Modifier.padding(16.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        stamp(r.createdAt),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.padding(start = 8.dp)
+                        r.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        textDecoration = if (r.completed) TextDecoration.LineThrough else null,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (r.createdAt > 0) {
+                        Text(
+                            stamp(r.createdAt),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.outline,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+                }
+                if (r.description.isNotBlank()) {
+                    Text(r.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                }
+                if (r.triggerAt > 0) {
+                    Text(
+                        "⏰ " + stamp(r.triggerAt),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 8.dp)
                     )
                 }
-            }
-            if (r.description.isNotBlank()) {
-                Text(r.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-            }
-            if (r.triggerAt > 0) {
-                Text(
-                    "⏰ " + stamp(r.triggerAt),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (canSnooze) TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)) }
-                IconButton(onClick = onToggle) {
-                    Icon(
-                        Icons.Default.Check,
-                        stringResource(if (r.completed) R.string.mark_undone else R.string.complete),
-                        tint = if (r.completed) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (canSnooze) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)) }
+                    }
                 }
             }
         }
