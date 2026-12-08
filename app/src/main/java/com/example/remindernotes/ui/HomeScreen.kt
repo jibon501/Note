@@ -111,7 +111,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                             canSnooze = r.id in dueIds,
                             onToggle = { vm.toggle(r) },
                             onSnooze = { vm.snooze(r) },
-                            onEdit = { editing = r; showEditor = true }
+                            onEdit = { editing = r; showEditor = true },
+                            onDelete = { deleting = r }
                         )
                     }
                 }
@@ -144,7 +145,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                             canSnooze = false,
                             onToggle = { vm.toggle(r) },
                             onSnooze = {},
-                            onEdit = { editing = r; showEditor = true }
+                            onEdit = { editing = r; showEditor = true },
+                            onDelete = { deleting = r }
                         )
                     }
                 }
@@ -176,7 +178,7 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
     }
 }
 
-/** ডানে স্লাইড = সম্পন্ন (সম্পন্ন তালিকায় হলে অসম্পন্ন), বামে স্লাইড = এডিট */
+/** ডানে স্লাইড (৩/৪ অংশ) = সম্পন্ন ✅, বামে স্লাইড (৩/৪ অংশ) = মোছা ❌ (নিশ্চিত করার ডায়ালগসহ) */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReminderCard(
@@ -184,33 +186,35 @@ private fun ReminderCard(
     canSnooze: Boolean,
     onToggle: () -> Unit,
     onSnooze: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val toggle by rememberUpdatedState(onToggle)
-    val edit by rememberUpdatedState(onEdit)
+    val delete by rememberUpdatedState(onDelete)
     val swipe = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> { toggle(); true }
-                SwipeToDismissBoxValue.EndToStart -> { edit(); false }
+                SwipeToDismissBoxValue.EndToStart -> { delete(); false }
                 else -> false
             }
-        }
+        },
+        positionalThreshold = { totalDistance -> totalDistance * 0.75f }
     )
 
     SwipeToDismissBox(
         state = swipe,
         modifier = Modifier.fillMaxWidth(),
         backgroundContent = {
-            val (color, label, align) = when (swipe.dismissDirection) {
+            val (color, icon, align) = when (swipe.dismissDirection) {
                 SwipeToDismissBoxValue.StartToEnd -> Triple(
                     MaterialTheme.colorScheme.primaryContainer,
-                    stringResource(if (r.completed) R.string.mark_undone else R.string.complete),
+                    if (r.completed) "↩️" else "✅",
                     Alignment.CenterStart
                 )
                 SwipeToDismissBoxValue.EndToStart -> Triple(
-                    MaterialTheme.colorScheme.tertiaryContainer,
-                    stringResource(R.string.edit_reminder),
+                    MaterialTheme.colorScheme.errorContainer,
+                    "❌",
                     Alignment.CenterEnd
                 )
                 else -> Triple(Color.Transparent, "", Alignment.Center)
@@ -220,15 +224,17 @@ private fun ReminderCard(
                     .fillMaxSize()
                     .clip(MaterialTheme.shapes.medium)
                     .background(color)
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 24.dp),
                 contentAlignment = align
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge)
+                Text(icon, fontSize = 24.sp)
             }
         }
     ) {
         Card(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
             Column(Modifier.padding(16.dp)) {
+                // অ্যালার্ম থাকলে ডানের তারিখ = অ্যালার্মের সময়, না থাকলে নোট লেখার সময়
+                val shown = if (r.triggerAt > 0) r.triggerAt else r.createdAt
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         r.title,
@@ -236,25 +242,20 @@ private fun ReminderCard(
                         textDecoration = if (r.completed) TextDecoration.LineThrough else null,
                         modifier = Modifier.weight(1f)
                     )
-                    if (r.createdAt > 0) {
+                    if (r.triggerAt > 0) {
+                        Text("⏰", fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
+                    }
+                    if (shown > 0) {
                         Text(
-                            stamp(r.createdAt),
+                            stamp(shown),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.padding(start = 8.dp)
+                            modifier = Modifier.padding(start = 4.dp)
                         )
                     }
                 }
                 if (r.description.isNotBlank()) {
                     Text(r.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-                }
-                if (r.triggerAt > 0) {
-                    Text(
-                        "⏰ " + stamp(r.triggerAt),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
                 }
                 if (canSnooze) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
