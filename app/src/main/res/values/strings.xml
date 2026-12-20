@@ -14,7 +14,7 @@
     <string name="delete">Delete</string>
     <string name="complete">Mark as done</string>
     <string name="mark_undone">Mark as not done</string>
-    <string name="snooze_btn">Snooze 10 min</string>
+    <string name="snooze_btn">Snooze %1$d min</string>
     <string name="dismiss">Dismiss</string>
     <string name="delete_title">Delete note?</string>
     <string name="delete_msg">\"%1$s\" will be deleted permanently.</string>
@@ -28,4 +28,5 @@
     <string name="alarm_channel_desc">Reminder alarms that ring at the exact scheduled time</string>
     <string name="alarm_ringing">Reminder time!</string>
     <string name="sync_error">Sync problem: %1$s</string>
+    <string name="widget_desc">Your notes and reminders on the home screen</string>
 </resources>
