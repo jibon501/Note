@@ -14,7 +14,7 @@
     <string name="delete">মুছুন</string>
     <string name="complete">সম্পন্ন করুন</string>
     <string name="mark_undone">অসম্পন্ন করুন</string>
-    <string name="snooze_btn">১০ মিনিট স্নুজ</string>
+    <string name="snooze_btn">%1$d মিনিট স্নুজ</string>
     <string name="dismiss">বন্ধ করুন</string>
     <string name="delete_title">নোট মুছবেন?</string>
     <string name="delete_msg">\"%1$s\" চিরতরে মুছে যাবে।</string>
@@ -28,4 +28,5 @@
     <string name="alarm_channel_desc">নির্ধারিত সময়ে বাজে এমন রিমাইন্ডার অ্যালার্ম</string>
     <string name="alarm_ringing">রিমাইন্ডারের সময় হয়েছে!</string>
     <string name="sync_error">সিঙ্কে সমস্যা: %1$s</string>
+    <string name="widget_desc">হোম স্ক্রিনে আপনার নোট ও রিমাইন্ডার</string>
 </resources>
