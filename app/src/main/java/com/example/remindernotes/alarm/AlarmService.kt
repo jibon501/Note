@@ -19,7 +19,7 @@ import androidx.core.app.ServiceCompat
 import com.example.remindernotes.data.Reminder
 import com.example.remindernotes.data.ReminderRepository
 
-/** অ্যালার্ম সাউন্ড + ভাইব্রেশন চালায়; Snooze / Dismiss হ্যান্ডেল করে */
+/** অ্যালার্ম সাউন্ড + ভাইব্রেশন চালায়; Snooze / Dismiss / (−, +) হ্যান্ডেল করে */
 class AlarmService : Service() {
 
     private var player: MediaPlayer? = null
@@ -35,6 +35,13 @@ class AlarmService : Service() {
         when (intent?.action) {
             ACTION_SNOOZE -> { snooze(id, title, desc); stopAlarm(id) }
             ACTION_DISMISS -> stopAlarm(id)
+            ACTION_MINUS, ACTION_PLUS -> {
+                val step = SnoozePrefs.STEP
+                SnoozePrefs.change(this, if (intent?.action == ACTION_PLUS) step else -step)
+                getSystemService(NotificationManager::class.java)
+                    .notify(id.hashCode(), AlarmNotifier.build(this, id, title, desc))
+                if (player == null) stopSelf()
+            }
             else -> startAlarm(id, title, desc)
         }
         return START_NOT_STICKY
@@ -88,7 +95,7 @@ class AlarmService : Service() {
 
     private fun snooze(id: String, title: String, desc: String) {
         if (id.isEmpty()) return
-        val at = System.currentTimeMillis() + SNOOZE_MINUTES * 60_000L
+        val at = System.currentTimeMillis() + SnoozePrefs.get(this) * 60_000L
         AlarmScheduler.schedule(this, Reminder(id = id, title = title, description = desc, triggerAt = at))
         ReminderRepository().snooze(id, at)
     }
@@ -120,8 +127,9 @@ class AlarmService : Service() {
         const val ACTION_START = "com.example.remindernotes.START"
         const val ACTION_SNOOZE = "com.example.remindernotes.SNOOZE"
         const val ACTION_DISMISS = "com.example.remindernotes.DISMISS"
+        const val ACTION_MINUS = "com.example.remindernotes.MINUS"
+        const val ACTION_PLUS = "com.example.remindernotes.PLUS"
         const val ACTION_STOPPED = "com.example.remindernotes.STOPPED"
-        const val SNOOZE_MINUTES = 10          // স্নুজ সময় এখানে বদলান
         private const val TIMEOUT_MS = 120_000L
     }
 }

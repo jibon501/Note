@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.example.remindernotes.R
 
@@ -43,6 +44,7 @@ object AlarmNotifier {
         Intent(ctx, AlarmService::class.java).setAction(action)
             .putExtra(AlarmKeys.ID, id).putExtra(AlarmKeys.TITLE, title).putExtra(AlarmKeys.DESC, desc)
 
+    /** নোটিফিকেশনে:  −  [N মিনিট স্নুজ]  +   এবং বন্ধ করার বাটন */
     fun build(
         ctx: Context, id: String, title: String, desc: String, channel: String = CHANNEL_ID
     ): Notification {
@@ -54,25 +56,47 @@ object AlarmNotifier {
                 .putExtra(AlarmKeys.ID, id).putExtra(AlarmKeys.TITLE, title).putExtra(AlarmKeys.DESC, desc),
             flags
         )
-        val snooze = PendingIntent.getService(
-            ctx, id.hashCode() + 1, serviceIntent(ctx, AlarmService.ACTION_SNOOZE, id, title, desc), flags
+        fun svc(action: String, offset: Int) = PendingIntent.getService(
+            ctx, id.hashCode() + offset, serviceIntent(ctx, action, id, title, desc), flags
         )
-        val dismiss = PendingIntent.getService(
-            ctx, id.hashCode() + 2, serviceIntent(ctx, AlarmService.ACTION_DISMISS, id, title, desc), flags
-        )
+        val snooze = svc(AlarmService.ACTION_SNOOZE, 1)
+        val dismiss = svc(AlarmService.ACTION_DISMISS, 2)
+        val minus = svc(AlarmService.ACTION_MINUS, 3)
+        val plus = svc(AlarmService.ACTION_PLUS, 4)
+
+        val text = desc.ifBlank { ctx.getString(R.string.alarm_ringing) }
+        val label = ctx.getString(R.string.snooze_btn, SnoozePrefs.get(ctx))
+
+        fun bind(layout: Int): RemoteViews = RemoteViews(ctx.packageName, layout).apply {
+            setTextViewText(R.id.title, title)
+            setTextViewText(R.id.snooze, label)
+            setOnClickPendingIntent(R.id.snooze, snooze)
+            setOnClickPendingIntent(R.id.minus, minus)
+            setOnClickPendingIntent(R.id.plus, plus)
+            setOnClickPendingIntent(R.id.dismiss, dismiss)
+        }
+        val small = bind(R.layout.notification_alarm_small)
+        val big = bind(R.layout.notification_alarm_big).apply {
+            setTextViewText(R.id.text, text)
+            setTextViewText(R.id.dismiss, ctx.getString(R.string.dismiss))
+        }
+
         return NotificationCompat.Builder(ctx, channel)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
-            .setContentText(desc.ifBlank { ctx.getString(R.string.alarm_ringing) })
+            .setContentText(text)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(small)
+            .setCustomHeadsUpContentView(small)
+            .setCustomBigContentView(big)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
-            .addAction(0, ctx.getString(R.string.snooze_btn), snooze)
-            .addAction(0, ctx.getString(R.string.dismiss), dismiss)
             .build()
     }
 
