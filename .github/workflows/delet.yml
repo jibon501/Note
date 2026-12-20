@@ -3,7 +3,7 @@ name: Delete Other Workflow Runs
 on:
   workflow_dispatch:
     inputs:
-      keep_run_id:
+      keep_run_id:33
         description: 'যে Workflow Run ID বাদ রাখতে চান (নাম্বার)'
         required: true
         type: string
