@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.remindernotes.R
+import com.example.remindernotes.alarm.SnoozePrefs
 import com.example.remindernotes.data.Reminder
 import java.time.Instant
 import java.time.ZoneId
@@ -61,6 +62,7 @@ private fun stamp(ms: Long): String =
 @Composable
 fun HomeScreen(vm: MainViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val snoozeMinutes by vm.snoozeMinutes.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Reminder?>(null) }
@@ -111,6 +113,9 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                             canSnooze = r.id in dueIds,
                             onToggle = { vm.toggle(r) },
                             onSnooze = { vm.snooze(r) },
+                            snoozeMinutes = snoozeMinutes,
+                            onSnoozeMinus = { vm.changeSnooze(-SnoozePrefs.STEP) },
+                            onSnoozePlus = { vm.changeSnooze(SnoozePrefs.STEP) },
                             onEdit = { editing = r; showEditor = true },
                             onDelete = { deleting = r }
                         )
@@ -145,6 +150,9 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                             canSnooze = false,
                             onToggle = { vm.toggle(r) },
                             onSnooze = {},
+                            snoozeMinutes = snoozeMinutes,
+                            onSnoozeMinus = {},
+                            onSnoozePlus = {},
                             onEdit = { editing = r; showEditor = true },
                             onDelete = { deleting = r }
                         )
@@ -186,6 +194,9 @@ private fun ReminderCard(
     canSnooze: Boolean,
     onToggle: () -> Unit,
     onSnooze: () -> Unit,
+    snoozeMinutes: Int,
+    onSnoozeMinus: () -> Unit,
+    onSnoozePlus: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -258,8 +269,15 @@ private fun ReminderCard(
                     Text(r.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
                 if (canSnooze) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn)) }
+                    // ( −  N মিনিট স্নুজ  + )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        TextButton(onClick = onSnoozeMinus) { Text("−", fontSize = 20.sp) }
+                        TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn, snoozeMinutes)) }
+                        TextButton(onClick = onSnoozePlus) { Text("+", fontSize = 20.sp) }
                     }
                 }
             }

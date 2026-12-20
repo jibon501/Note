@@ -1,10 +1,12 @@
 package com.example.remindernotes.ui
 
 import android.app.Application
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.remindernotes.alarm.AlarmScheduler
-import com.example.remindernotes.alarm.AlarmService
+import com.example.remindernotes.alarm.SnoozePrefs
 import com.example.remindernotes.data.Reminder
 import com.example.remindernotes.data.ReminderRepository
 import kotlinx.coroutines.delay
@@ -31,6 +33,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = ReminderRepository()
     private val error = MutableStateFlow<String?>(null)
     private var scheduledIds = emptySet<String>()
+
+    // স্নুজের মিনিট: নোটিফিকেশন থেকে বদলালেও এখানে নিজে আপডেট হয়
+    private val _snoozeMinutes = MutableStateFlow(SnoozePrefs.get(app))
+    val snoozeMinutes: StateFlow<Int> = _snoozeMinutes
+    private val prefs = app.getSharedPreferences(SnoozePrefs.FILE, Context.MODE_PRIVATE)
+    private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        _snoozeMinutes.value = SnoozePrefs.get(app)
+    }
+
+    init {
+        prefs.registerOnSharedPreferenceChangeListener(prefListener)
+    }
+
+    override fun onCleared() {
+        prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+        super.onCleared()
+    }
 
     /** লোকাল ডেটাবেসের live stream; প্রতিটি পরিবর্তনে অ্যালার্ম reconcile হয় */
     private val reminders: StateFlow<List<Reminder>?> = repo.observe()
@@ -78,6 +97,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggle(r: Reminder) = repo.setCompleted(r.id, !r.completed)
     fun delete(r: Reminder) = repo.delete(r.id)
+    fun changeSnooze(delta: Int) {
+        SnoozePrefs.change(getApplication(), delta)
+    }
+
     fun snooze(r: Reminder) =
-        repo.snooze(r.id, System.currentTimeMillis() + AlarmService.SNOOZE_MINUTES * 60_000L)
+        repo.snooze(r.id, System.currentTimeMillis() + SnoozePrefs.get(getApplication()) * 60_000L)
 }
