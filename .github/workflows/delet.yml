@@ -1,0 +1,71 @@
+name: Delete Other Workflow Runs
+
+on:
+  workflow_dispatch:
+    inputs:
+      keep_run_id:
+        description: 'যে Workflow Run ID বাদ রাখতে চান (নাম্বার)'
+        required: true
+        type: string
+      dry_run:
+        description: 'আগে শুধু লিস্ট দেখতে চাইলে true দিন, ডিলিট করতে false'
+        required: false
+        default: 'true'
+        type: choice
+        options:
+          - 'true'
+          - 'false'
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup-runs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete workflow runs except specified ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_RUN_ID: ${{ inputs.keep_run_id }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          if ! [[ "$KEEP_RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "Error: keep_run_id অবশ্যই একটি সংখ্যা হতে হবে।"
+            exit 1
+          fi
+
+          echo "Repository: $REPO"
+          echo "Keeping Run ID: $KEEP_RUN_ID"
+          echo "Dry Run: $DRY_RUN"
+
+          PAGE=1
+          while true; do
+            RESPONSE=$(gh api "repos/${REPO}/actions/runs?per_page=100&page=${PAGE}")
+            RUN_IDS=$(echo "$RESPONSE" | jq -r '.workflow_runs[].id')
+
+            if [ -z "$RUN_IDS" ]; then
+              break
+            fi
+
+            for ID in $RUN_IDS; do
+              # নিজের এই cleanup workflow-এর current run এবং KEEP_RUN_ID বাদ রাখা হচ্ছে
+              if [ "$ID" -eq "$KEEP_RUN_ID" ] || [ "$ID" -eq "${{ github.run_id }}" ]; then
+                echo "Skipping Run ID: $ID"
+                continue
+              fi
+
+              if [ "$DRY_RUN" = "true" ]; then
+                echo "[DRY RUN] Would delete Run ID: $ID"
+              else
+                echo "Deleting Run ID: $ID"
+                gh api -X DELETE "repos/${REPO}/actions/runs/${ID}" >/dev/null
+              fi
+            done
+
+            PAGE=$((PAGE + 1))
+          done
+
+          echo "Done."
