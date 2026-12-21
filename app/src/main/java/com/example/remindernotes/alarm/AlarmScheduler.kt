@@ -7,6 +7,8 @@ import android.content.Intent
 import android.os.Build
 import com.example.remindernotes.MainActivity
 import com.example.remindernotes.data.Reminder
+import com.example.remindernotes.data.alarmBody
+import com.example.remindernotes.data.shortLabel
 
 object AlarmKeys {
     const val ID = "id"
@@ -23,8 +25,8 @@ object AlarmScheduler {
     private fun pending(ctx: Context, r: Reminder): PendingIntent {
         val i = Intent(ctx, AlarmReceiver::class.java)
             .putExtra(AlarmKeys.ID, r.id)
-            .putExtra(AlarmKeys.TITLE, r.title)
-            .putExtra(AlarmKeys.DESC, r.description)
+            .putExtra(AlarmKeys.TITLE, r.shortLabel())   // নোটের প্রথম লাইন
+            .putExtra(AlarmKeys.DESC, r.alarmBody())     // বাকি অংশ
         return PendingIntent.getBroadcast(
             ctx, r.id.hashCode(), i,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
