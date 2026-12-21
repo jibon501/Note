@@ -1,6 +1,7 @@
 package com.example.remindernotes.widget
 
 import android.content.Context
+import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -55,13 +56,13 @@ class ReminderWidget : GlanceAppWidget() {
             all.filter { it.triggerAt == 0L }.sortedByDescending { it.createdAt }
         val title = context.getString(R.string.app_name)
         val empty = context.getString(R.string.empty_all)
-        provideContent { WidgetContent(title, empty, sorted) }
+        provideContent { WidgetContent(context, title, empty, sorted) }
     }
 }
 
 @Composable
-private fun WidgetContent(title: String, empty: String, list: List<Reminder>) {
-    val open = actionStartActivity<MainActivity>()
+private fun WidgetContent(context: Context, title: String, empty: String, list: List<Reminder>) {
+    val open = actionStartActivity(Intent(context, MainActivity::class.java))
     Column(
         GlanceModifier
             .fillMaxSize()
