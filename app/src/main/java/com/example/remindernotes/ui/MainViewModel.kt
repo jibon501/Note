@@ -97,10 +97,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun toggle(r: Reminder) = repo.setCompleted(r.id, !r.completed)
     fun delete(r: Reminder) = repo.delete(r.id)
+
     fun changeSnooze(delta: Int) {
-        SnoozePrefs.change(getApplication(), delta)
+        SnoozePrefs.change(getApplication<Application>(), delta)
     }
 
-    fun snooze(r: Reminder) =
-        repo.snooze(r.id, System.currentTimeMillis() + SnoozePrefs.get(getApplication()) * 60_000L)
+    fun snooze(r: Reminder) {
+        val minutes = SnoozePrefs.get(getApplication<Application>())
+        repo.snooze(r.id, System.currentTimeMillis() + minutes * 60_000L)
+    }
 }
