@@ -50,17 +50,17 @@ class ReminderWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val now = System.currentTimeMillis()
         val all = AppDatabase.instance.reminderDao().pending()
-        val items = all.filter { it.triggerAt in 1L..now }.sortedBy { it.triggerAt } +
+        val sorted = all.filter { it.triggerAt in 1L..now }.sortedBy { it.triggerAt } +
             all.filter { it.triggerAt > now }.sortedBy { it.triggerAt } +
             all.filter { it.triggerAt == 0L }.sortedByDescending { it.createdAt }
         val title = context.getString(R.string.app_name)
         val empty = context.getString(R.string.empty_all)
-        provideContent { WidgetContent(title, empty, items) }
+        provideContent { WidgetContent(title, empty, sorted) }
     }
 }
 
 @Composable
-private fun WidgetContent(title: String, empty: String, items: List<Reminder>) {
+private fun WidgetContent(title: String, empty: String, list: List<Reminder>) {
     val open = actionStartActivity<MainActivity>()
     Column(
         GlanceModifier
@@ -74,7 +74,7 @@ private fun WidgetContent(title: String, empty: String, items: List<Reminder>) {
             modifier = GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clickable(open),
             style = TextStyle(color = ColorProvider(FG), fontSize = 15.sp, fontWeight = FontWeight.Bold)
         )
-        if (items.isEmpty()) {
+        if (list.isEmpty()) {
             Text(
                 empty,
                 modifier = GlanceModifier.fillMaxWidth().padding(8.dp).clickable(open),
@@ -82,7 +82,7 @@ private fun WidgetContent(title: String, empty: String, items: List<Reminder>) {
             )
         } else {
             LazyColumn(GlanceModifier.fillMaxSize()) {
-                items(items) { r ->
+                items(list) { r ->
                     val shown = if (r.triggerAt > 0) r.triggerAt else r.createdAt
                     Row(
                         GlanceModifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clickable(open),
