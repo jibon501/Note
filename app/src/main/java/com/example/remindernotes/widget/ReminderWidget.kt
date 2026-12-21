@@ -31,6 +31,7 @@ import com.example.remindernotes.MainActivity
 import com.example.remindernotes.R
 import com.example.remindernotes.data.AppDatabase
 import com.example.remindernotes.data.Reminder
+import com.example.remindernotes.data.shortLabel
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -90,7 +91,7 @@ private fun WidgetContent(context: Context, title: String, empty: String, list: 
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            r.title,
+                            r.shortLabel(),
                             modifier = GlanceModifier.defaultWeight(),
                             maxLines = 1,
                             style = TextStyle(color = ColorProvider(FG), fontSize = 14.sp)
