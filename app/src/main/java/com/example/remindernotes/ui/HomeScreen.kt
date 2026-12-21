@@ -48,6 +48,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.remindernotes.R
 import com.example.remindernotes.alarm.SnoozePrefs
 import com.example.remindernotes.data.Reminder
+import com.example.remindernotes.data.mainText
+import com.example.remindernotes.data.shortLabel
+import com.example.remindernotes.data.subText
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -175,7 +178,7 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_msg, r.title)) },
+            text = { Text(stringResource(R.string.delete_msg, r.shortLabel().take(40))) },
             confirmButton = {
                 TextButton(onClick = { vm.delete(r); deleting = null }) { Text(stringResource(R.string.delete)) }
             },
@@ -248,8 +251,9 @@ private fun ReminderCard(
                 val shown = if (r.triggerAt > 0) r.triggerAt else r.createdAt
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        r.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        r.mainText(),
+                        style = if (r.title.isNotBlank()) MaterialTheme.typography.titleMedium
+                        else MaterialTheme.typography.bodyLarge,
                         textDecoration = if (r.completed) TextDecoration.LineThrough else null,
                         modifier = Modifier.weight(1f)
                     )
@@ -265,8 +269,8 @@ private fun ReminderCard(
                         )
                     }
                 }
-                if (r.description.isNotBlank()) {
-                    Text(r.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                if (r.subText().isNotBlank()) {
+                    Text(r.subText(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
                 if (canSnooze) {
                     // ( −  N মিনিট স্নুজ  + )

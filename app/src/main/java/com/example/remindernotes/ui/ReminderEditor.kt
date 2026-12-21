@@ -42,7 +42,10 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** onSave-এর triggerAt = 0 মানে অ্যালার্ম বন্ধ (সাধারণ নোট) */
+/**
+ * টাইটেল নেই, শুধু নোটের লেখা। onSave-এর title সবসময় খালি।
+ * triggerAt = 0 মানে অ্যালার্ম বন্ধ (সাধারণ নোট)
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReminderEditorDialog(
@@ -56,8 +59,14 @@ fun ReminderEditorDialog(
         val t = initial?.triggerAt?.takeIf { it > 0 } ?: (System.currentTimeMillis() + 3_600_000L)
         Instant.ofEpochMilli(t).atZone(zone)
     }
-    var title by remember { mutableStateOf(initial?.title.orEmpty()) }
-    var desc by remember { mutableStateOf(initial?.description.orEmpty()) }
+    // পুরনো নোটের টাইটেল থাকলে সেটি লেখার প্রথম লাইনে মিশিয়ে দেখানো হয়
+    var text by remember {
+        mutableStateOf(
+            listOf(initial?.title.orEmpty(), initial?.description.orEmpty())
+                .filter { it.isNotBlank() }
+                .joinToString("\n")
+        )
+    }
     var alarmOn by remember { mutableStateOf((initial?.triggerAt ?: 0L) > 0L) }   // ডিফল্ট: বন্ধ
     var date by remember { mutableStateOf(start.toLocalDate()) }
     var time by remember { mutableStateOf(start.toLocalTime().withSecond(0).withNano(0)) }
@@ -72,14 +81,9 @@ fun ReminderEditorDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = title, onValueChange = { title = it },
-                    label = { Text(stringResource(R.string.field_title)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = desc, onValueChange = { desc = it },
+                    value = text, onValueChange = { text = it },
                     label = { Text(stringResource(R.string.field_desc)) },
-                    minLines = 2, maxLines = 4, modifier = Modifier.fillMaxWidth()
+                    minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth()
                 )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -103,10 +107,10 @@ fun ReminderEditorDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = title.isNotBlank(),
+                enabled = text.isNotBlank(),
                 onClick = {
                     val ms = LocalDateTime.of(date, time).atZone(zone).toInstant().toEpochMilli()
-                    onSave(title.trim(), desc.trim(), if (alarmOn) ms else 0L)
+                    onSave("", text.trim(), if (alarmOn) ms else 0L)
                 }
             ) { Text(stringResource(R.string.save)) }
         },
