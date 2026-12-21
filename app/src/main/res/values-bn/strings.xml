@@ -6,8 +6,7 @@
     <string name="alarm_switch">অ্যালার্ম</string>
     <string name="add_reminder">নতুন নোট</string>
     <string name="edit_reminder">নোট সম্পাদনা</string>
-    <string name="field_title">শিরোনাম</string>
-    <string name="field_desc">বিবরণ (ঐচ্ছিক)</string>
+    <string name="field_desc">নোট</string>
     <string name="save">সংরক্ষণ</string>
     <string name="cancel">বাতিল</string>
     <string name="ok">ঠিক আছে</string>
