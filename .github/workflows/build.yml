@@ -1,99 +1,73 @@
 name: Build Release APK
 
 on:
-
-push:
-
-branches: [ main ]
-
-workflow_dispatch:
-
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.github/**'
 
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      APP_VERSION: 1.${{ github.run_number }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
 
-build:
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
 
-runs-on: ubuntu-latest
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
-permissions:
+      - name: Build signed universal release APK
+        run: >
+          ./gradlew assembleRelease --console=plain
+          -PVERSION_CODE=${{ github.run_number }}
+          -PVERSION_NAME=${{ env.APP_VERSION }}
 
-contents: write
+      - name: Rename APK
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_PATH" ]; then
+            echo "APK not found at $APK_PATH"
+            exit 1
+          fi
+          mkdir -p dist
+          mv "$APK_PATH" "dist/RemindersNotes-${APP_VERSION}.apk"
 
-env:
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RemindersNotes-${{ env.APP_VERSION }}
+          path: dist/RemindersNotes-${{ env.APP_VERSION }}.apk
 
-APP_VERSION: 1.${{ github.run_number }}
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.APP_VERSION }}
+          name: "${{ env.APP_VERSION }}"
+          files: dist/RemindersNotes-${{ env.APP_VERSION }}.apk
 
-steps:
-
-    uses: actions/checkout@v5
-    uses: actions/setup-java@v5
-
-with:
-
-distribution: temurin
-
-java-version: '17'
-
-    uses: gradle/actions/setup-gradle@v4
-
-with:
-
-gradle-version: '8.9'
-
-
-    name: Build signed universal release APK
-
-run: >
-
-gradle assembleRelease --console=plain
-
--PVERSION_CODE=${{ github.run_number }}
-
--PVERSION_NAME=${{ env.APP_VERSION }}
-
-
-    name: Rename APK
-
-run: mv app/build/outputs/apk/release/app-release.apk "RemindersNotes-${APP_VERSION}.apk"
-
-
-    uses: actions/upload-artifact@v4
-
-with:
-
-name: RemindersNotes-${{ env.APP_VERSION }}
-
-path: RemindersNotes-${{ env.APP_VERSION }}.apk
-
-    name: Create GitHub Release
-
-uses: softprops/action-gh-release@v2
-
-with:
-
-tag_name: v${{ env.APP_VERSION }}
-
-name: "${{ env.APP_VERSION }}"
-
-files: RemindersNotes-${{ env.APP_VERSION }}.apk
-
-
-    name: Keep only the latest 5 releases
-
-env:
-
-GH_TOKEN: ${{ github.token }}
-
-run: |
-
-gh release list --limit 200 --json tagName,createdAt \
-
---jq 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
-
-while read -r tag; do
-
-echo "Deleting old release $tag"
-
-gh release delete "$tag" --cleanup-tag --yes
-
-done
+      - name: Keep only the latest 5 releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 200 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' |
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            echo "Deleting old release $tag"
+            gh release delete "$tag" --cleanup-tag --yes
+          done
