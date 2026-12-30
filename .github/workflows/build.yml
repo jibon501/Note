@@ -2,7 +2,7 @@ name: Build Release APK
 on:
   push:
     branches: [ main ]
-  workflow_null:
+  workflow_dispatch:
 
 jobs:
   build:
