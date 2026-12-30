@@ -27,5 +27,6 @@
     <string name="alarm_channel_desc">নির্ধারিত সময়ে বাজে এমন রিমাইন্ডার অ্যালার্ম</string>
     <string name="alarm_ringing">রিমাইন্ডারের সময় হয়েছে!</string>
     <string name="sync_error">সিঙ্কে সমস্যা: %1$s</string>
-    <string name="widget_desc">হোম স্ক্রিনে আপনার নোট ও রিমাইন্ডার</string>
+    <string name="rec_title">ভয়েস নোট রেকর্ড হচ্ছে</string>
+    <string name="rec_failed">রেকর্ডিং শুরু করা যায়নি</string>
 </resources>
