@@ -95,15 +95,17 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FloatingActionButton(onClick = { editing = null; showEditor = true }) {
-                    Icon(Icons.Default.Add, stringResource(R.string.add_reminder))
-                }
-                SmallFloatingActionButton(onClick = {
+                // বড় বাটন: 🎤 (ভয়েস নোট)
+                FloatingActionButton(onClick = {
                     val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
                         PackageManager.PERMISSION_GRANTED
                     if (granted) recording = true else micPermission.launch(Manifest.permission.RECORD_AUDIO)
                 }) {
-                    Text("🎤", fontSize = 18.sp)
+                    Text("🎤", fontSize = 24.sp)
+                }
+                // ছোট বাটন: + (নতুন নোট)
+                SmallFloatingActionButton(onClick = { editing = null; showEditor = true }) {
+                    Icon(Icons.Default.Add, stringResource(R.string.add_reminder))
                 }
                 SmallFloatingActionButton(onClick = { showCompleted = true }) {
                     Text("📮", fontSize = 20.sp)
