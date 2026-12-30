@@ -15,12 +15,13 @@ class ReminderRepository(
 ) {
     fun observe(): Flow<List<Reminder>> = dao.observeAll()
 
-    fun add(title: String, description: String, triggerAt: Long) {
+    fun add(title: String, description: String, triggerAt: Long, audioPath: String? = null) {
         scope.launch {
             dao.insert(
                 Reminder(
                     title = title, description = description,
-                    triggerAt = triggerAt, createdAt = System.currentTimeMillis()
+                    triggerAt = triggerAt, createdAt = System.currentTimeMillis(),
+                    audioPath = audioPath
                 )
             )
         }
