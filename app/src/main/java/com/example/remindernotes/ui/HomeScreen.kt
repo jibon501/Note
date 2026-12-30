@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -131,7 +132,7 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                 }
                 else -> LazyColumn(
                     contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 96.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(all, key = { it.id }) { r ->
                         ReminderCard(
@@ -170,7 +171,7 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(state.completed, key = { it.id }) { r ->
                         ReminderCard(
@@ -282,7 +283,7 @@ private fun ReminderCard(
         }
     ) {
         Card(Modifier.fillMaxWidth().clickable(onClick = onEdit)) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
                 // অ্যালার্ম থাকলে ডানের তারিখ = অ্যালার্মের সময়, না থাকলে নোট লেখার সময়
                 val shown = if (r.triggerAt > 0) r.triggerAt else r.createdAt
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +307,7 @@ private fun ReminderCard(
                     }
                 }
                 if (r.subText().isNotBlank()) {
-                    Text(r.subText(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+                    Text(r.subText(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
                 }
                 if (canSnooze || r.audioPath != null) {
                     Row(
@@ -316,17 +317,33 @@ private fun ReminderCard(
                     ) {
                         // ভয়েস নোট: ▶ / ⏸
                         if (r.audioPath != null) {
-                            TextButton(onClick = onPlay) { Text(if (isPlaying) "⏸" else "▶", fontSize = 20.sp) }
+                            CompactAction(if (isPlaying) "⏸" else "▶", onPlay)
                         }
                         // ( −  N মিনিট স্নুজ  + )
                         if (canSnooze) {
-                            TextButton(onClick = onSnoozeMinus) { Text("−", fontSize = 20.sp) }
-                            TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn, snoozeMinutes)) }
-                            TextButton(onClick = onSnoozePlus) { Text("+", fontSize = 20.sp) }
+                            CompactAction("−", onSnoozeMinus, 20.sp)
+                            CompactAction(stringResource(R.string.snooze_btn, snoozeMinutes), onSnooze, 14.sp, highlight = true)
+                            CompactAction("+", onSnoozePlus, 20.sp)
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** কম উচ্চতার ক্লিকযোগ্য লেখা (কার্ড ছোট রাখার জন্য TextButton নয়) */
+@Composable
+private fun CompactAction(
+    text: String,
+    onClick: () -> Unit,
+    fontSize: TextUnit = 18.sp,
+    highlight: Boolean = false
+) {
+    Text(
+        text,
+        fontSize = fontSize,
+        color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 4.dp)
+    )
 }
