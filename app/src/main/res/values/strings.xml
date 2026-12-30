@@ -27,5 +27,6 @@
     <string name="alarm_channel_desc">Reminder alarms that ring at the exact scheduled time</string>
     <string name="alarm_ringing">Reminder time!</string>
     <string name="sync_error">Sync problem: %1$s</string>
-    <string name="widget_desc">Your notes and reminders on the home screen</string>
+    <string name="rec_title">Recording voice note</string>
+    <string name="rec_failed">Could not start recording</string>
 </resources>
