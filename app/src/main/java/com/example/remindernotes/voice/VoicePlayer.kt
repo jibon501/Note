@@ -1,6 +1,8 @@
 package com.example.remindernotes.voice
 
+import android.media.AudioAttributes
 import android.media.MediaPlayer
+import java.io.FileInputStream
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -18,7 +20,14 @@ object VoicePlayer {
         stop()
         try {
             val mp = MediaPlayer()
-            mp.setDataSource(path)
+            mp.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            // ফাইলের নামে ':' আছে; setDataSource(String) সেটাকে URL ভেবে ভুল করে, তাই FileDescriptor দিয়ে খুলি
+            FileInputStream(path).use { mp.setDataSource(it.fd) }
             mp.setOnCompletionListener { stop() }
             mp.prepare()
             mp.start()
