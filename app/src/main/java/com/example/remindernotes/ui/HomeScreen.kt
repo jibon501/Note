@@ -1,5 +1,9 @@
 package com.example.remindernotes.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,10 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.remindernotes.R
@@ -51,6 +57,7 @@ import com.example.remindernotes.data.Reminder
 import com.example.remindernotes.data.mainText
 import com.example.remindernotes.data.shortLabel
 import com.example.remindernotes.data.subText
+import com.example.remindernotes.voice.VoicePlayer
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -64,12 +71,19 @@ private fun stamp(ms: Long): String =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: MainViewModel = viewModel()) {
+    val ctx = LocalContext.current
     val state by vm.state.collectAsStateWithLifecycle()
     val snoozeMinutes by vm.snoozeMinutes.collectAsStateWithLifecycle()
+    val playingPath by VoicePlayer.playing.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Reminder?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Reminder?>(null) }
     var showCompleted by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) recording = true
+    }
 
     // মূল তালিকা: সক্রিয় (অ্যালার্মের সময় হয়েছে) → আসন্ন → সাধারণ নোট
     val all = state.due + state.upcoming + state.notes
@@ -83,6 +97,13 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
             ) {
                 FloatingActionButton(onClick = { editing = null; showEditor = true }) {
                     Icon(Icons.Default.Add, stringResource(R.string.add_reminder))
+                }
+                SmallFloatingActionButton(onClick = {
+                    val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (granted) recording = true else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }) {
+                    Text("🎤", fontSize = 18.sp)
                 }
                 SmallFloatingActionButton(onClick = { showCompleted = true }) {
                     Text("📮", fontSize = 20.sp)
@@ -114,6 +135,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                         ReminderCard(
                             r = r,
                             canSnooze = r.id in dueIds,
+                            isPlaying = r.audioPath != null && r.audioPath == playingPath,
+                            onPlay = { r.audioPath?.let { VoicePlayer.toggle(it) } },
                             onToggle = { vm.toggle(r) },
                             onSnooze = { vm.snooze(r) },
                             snoozeMinutes = snoozeMinutes,
@@ -151,6 +174,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                         ReminderCard(
                             r = r,
                             canSnooze = false,
+                            isPlaying = r.audioPath != null && r.audioPath == playingPath,
+                            onPlay = { r.audioPath?.let { VoicePlayer.toggle(it) } },
                             onToggle = { vm.toggle(r) },
                             onSnooze = {},
                             snoozeMinutes = snoozeMinutes,
@@ -163,6 +188,13 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
                 }
             }
         }
+    }
+
+    if (recording) {
+        VoiceRecorderDialog(
+            onSaved = { path, label -> vm.addVoice(path, label); recording = false },
+            onCancel = { recording = false }
+        )
     }
 
     if (showEditor) {
@@ -195,6 +227,8 @@ fun HomeScreen(vm: MainViewModel = viewModel()) {
 private fun ReminderCard(
     r: Reminder,
     canSnooze: Boolean,
+    isPlaying: Boolean,
+    onPlay: () -> Unit,
     onToggle: () -> Unit,
     onSnooze: () -> Unit,
     snoozeMinutes: Int,
@@ -272,16 +306,22 @@ private fun ReminderCard(
                 if (r.subText().isNotBlank()) {
                     Text(r.subText(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
                 }
-                if (canSnooze) {
-                    // ( −  N মিনিট স্নুজ  + )
+                if (canSnooze || r.audioPath != null) {
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TextButton(onClick = onSnoozeMinus) { Text("−", fontSize = 20.sp) }
-                        TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn, snoozeMinutes)) }
-                        TextButton(onClick = onSnoozePlus) { Text("+", fontSize = 20.sp) }
+                        // ভয়েস নোট: ▶ / ⏸
+                        if (r.audioPath != null) {
+                            TextButton(onClick = onPlay) { Text(if (isPlaying) "⏸" else "▶", fontSize = 20.sp) }
+                        }
+                        // ( −  N মিনিট স্নুজ  + )
+                        if (canSnooze) {
+                            TextButton(onClick = onSnoozeMinus) { Text("−", fontSize = 20.sp) }
+                            TextButton(onClick = onSnooze) { Text(stringResource(R.string.snooze_btn, snoozeMinutes)) }
+                            TextButton(onClick = onSnoozePlus) { Text("+", fontSize = 20.sp) }
+                        }
                     }
                 }
             }

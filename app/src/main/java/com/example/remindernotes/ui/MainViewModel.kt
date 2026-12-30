@@ -9,6 +9,8 @@ import com.example.remindernotes.alarm.AlarmScheduler
 import com.example.remindernotes.alarm.SnoozePrefs
 import com.example.remindernotes.data.Reminder
 import com.example.remindernotes.data.ReminderRepository
+import com.example.remindernotes.voice.VoicePlayer
+import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,6 +50,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         prefs.unregisterOnSharedPreferenceChangeListener(prefListener)
+        VoicePlayer.stop()
         super.onCleared()
     }
 
@@ -95,8 +98,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         else repo.update(existing.id, title, desc, triggerAt)
     }
 
+    /** ভয়েস নোট: লেখা হিসেবে "🎤 dd-mm-yy-HH:mm", সাথে অডিও ফাইলের পাথ */
+    fun addVoice(path: String, label: String) {
+        repo.add("", "🎤 $label", 0L, path)
+    }
+
     fun toggle(r: Reminder) = repo.setCompleted(r.id, !r.completed)
-    fun delete(r: Reminder) = repo.delete(r.id)
+
+    fun delete(r: Reminder) {
+        r.audioPath?.let { path ->
+            if (VoicePlayer.playing.value == path) VoicePlayer.stop()
+            File(path).delete()
+        }
+        repo.delete(r.id)
+    }
 
     fun changeSnooze(delta: Int) {
         SnoozePrefs.change(getApplication<Application>(), delta)
